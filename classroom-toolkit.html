@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>학급경영 툴킷</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EFEAE0;
+    --paper2:#E4DDCE;
+    --paper3:#DCD3BF;
+    --ink:#2B2A28;
+    --ink-soft:#6b6558;
+    --line:#d8d0bd;
+    --white:#FBF9F4;
+
+    --t1:#E2643B; /* 수업진행 */
+    --t1-d:#c04f2a;
+    --t2:#2E7D6B; /* 생활관리 */
+    --t2-d:#1f5c4f;
+    --t3:#C98A1F; /* 평가기록 */
+    --t3-d:#a56f14;
+    --t4:#6B4C7A; /* 소통 */
+    --t4-d:#523a5f;
+    --t5:#3B5A75; /* 보상운영 */
+    --t5-d:#2b435a;
+    --t6:#5C5548; /* 설정 */
+    --t6-d:#443f35;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Noto Sans KR', sans-serif;
+    color:var(--ink);
+    background:var(--paper);
+    background-image:
+      linear-gradient(var(--paper) 1px, transparent 1px);
+    background-size: 100% 32px;
+    min-height:100vh;
+  }
+  h1,h2,h3,.disp{font-family:'Gaegu','Noto Sans KR',sans-serif; font-weight:700;}
+  .app{
+    display:flex;
+    min-height:100vh;
+    padding: 28px 28px 28px 0;
+    gap:0;
+  }
+  /* ---- sidebar tabs ---- */
+  .tabs{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    padding-top:70px;
+    width:66px;
+    flex-shrink:0;
+  }
+  .tab-btn{
+    position:relative;
+    border:none;
+    cursor:pointer;
+    height:96px;
+    width:52px;
+    border-radius:0 10px 10px 0;
+    color:var(--white);
+    font-family:'Gaegu',sans-serif;
+    font-size:19px;
+    font-weight:700;
+    writing-mode:vertical-rl;
+    letter-spacing:2px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition:width .18s ease, transform .18s ease, box-shadow .18s ease;
+    box-shadow: 2px 2px 0 rgba(0,0,0,.15);
+  }
+  .tab-btn:hover{ width:58px; }
+  .tab-btn.active{ width:72px; box-shadow: 4px 4px 0 rgba(0,0,0,.18); }
+  .tab-btn .dot{
+    position:absolute; top:10px; left:50%; transform:translateX(-50%);
+    width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,.6);
+  }
+
+  /* ---- binder / paper stack ---- */
+  .binder-wrap{ position:relative; flex:1; padding-top:24px; min-width:0; }
+  .binder{
+    position:relative;
+    background:var(--white);
+    border-radius:4px 16px 16px 4px;
+    min-height:640px;
+    box-shadow:
+      10px 10px 0 var(--paper2),
+      20px 20px 0 var(--paper3);
+    padding:36px 44px 46px;
+  }
+  .top-row{
+    display:flex; align-items:baseline; justify-content:space-between;
+    border-bottom:3px solid var(--ink); padding-bottom:14px; margin-bottom:26px;
+  }
+  .top-row h1{ font-size:32px; margin:0; }
+  .top-row .sub{ color:var(--ink-soft); font-size:14px; }
+  .crumb{ color:var(--ink-soft); font-size:14px; margin-bottom:4px; }
+
+  /* ---- cards grid ---- */
+  .grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(200px,1fr)); gap:16px; }
+  .card{
+    background:var(--paper);
+    border:2px solid var(--ink);
+    border-left:8px solid var(--accent, var(--t1));
+    border-radius:8px;
+    padding:18px 16px;
+    cursor:pointer;
+    transition:transform .12s ease, box-shadow .12s ease;
+    box-shadow:3px 3px 0 rgba(0,0,0,.08);
+  }
+  .card:hover{ transform:translate(-2px,-2px); box-shadow:5px 5px 0 rgba(0,0,0,.15); }
+  .card .icon{ font-size:28px; }
+  .card h3{ margin:8px 0 4px; font-size:19px; }
+  .card p{ margin:0; font-size:12.5px; color:var(--ink-soft); line-height:1.4; }
+
+  /* ---- buttons/inputs ---- */
+  .btn{
+    font-family:'Noto Sans KR',sans-serif; font-weight:700; font-size:14px;
+    border:2px solid var(--ink); border-radius:8px; padding:9px 16px;
+    background:var(--white); cursor:pointer; box-shadow:2px 2px 0 rgba(0,0,0,.12);
+  }
+  .btn:hover{ transform:translateY(-1px); }
+  .btn:active{ transform:translateY(1px); box-shadow:1px 1px 0 rgba(0,0,0,.12); }
+  .btn.primary{ background:var(--accent,var(--t1)); color:#fff; }
+  .btn.ghost{ background:transparent; box-shadow:none; }
+  .btn.small{ padding:5px 10px; font-size:12.5px; border-radius:6px; }
+  .btn.danger{ background:#c0392b; color:#fff; border-color:#8e2a1f; }
+  input[type=text], input[type=number], input[type=date], input[type=time], select, textarea{
+    font-family:'Noto Sans KR',sans-serif; font-size:14px;
+    border:2px solid var(--line); border-radius:6px; padding:8px 10px;
+    background:var(--white); color:var(--ink);
+  }
+  input:focus, select:focus, textarea:focus{ outline:2px solid var(--accent,var(--t1)); border-color:transparent; }
+  .back{ display:inline-flex; align-items:center; gap:4px; margin-bottom:10px; }
+
+  table{ border-collapse:collapse; width:100%; }
+  th,td{ border-bottom:1px solid var(--line); padding:8px 10px; text-align:left; font-size:14px; }
+  th{ font-family:'Gaegu',sans-serif; font-size:16px; color:var(--ink); border-bottom:2px solid var(--ink); }
+  tr:hover td{ background:var(--paper); }
+
+  .empty{ text-align:center; padding:60px 20px; color:var(--ink-soft); }
+  .empty .icon{ font-size:40px; display:block; margin-bottom:10px; }
+
+  .pill{ display:inline-block; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:700; }
+  .pill.wait{ background:#f6e2b3; color:#7a5b0e; }
+  .pill.done{ background:#cfe7dd; color:#1f5c4f; }
+
+  ::-webkit-scrollbar{ width:8px; }
+  ::-webkit-scrollbar-thumb{ background:var(--paper3); border-radius:8px; }
+
+  /* ---- stopwatch ---- */
+  .sw-display{
+    font-family:'Gaegu',sans-serif; font-size:96px; text-align:center; margin:20px 0;
+    letter-spacing:2px;
+  }
+  .sw-controls{ display:flex; gap:12px; justify-content:center; margin-bottom:20px; flex-wrap:wrap;}
+  .preset-row{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:16px;}
+
+  /* wheel */
+  .wheel-wrap{ display:flex; gap:32px; flex-wrap:wrap; }
+  .wheel-canvas-box{ position:relative; width:320px; height:320px; margin:0 auto;}
+  #wheelCanvas{ transition: transform 4.2s cubic-bezier(.17,.67,.16,1); border-radius:50%; box-shadow:0 0 0 6px var(--white), 0 0 0 9px var(--ink);}
+  .wheel-arrow{
+    position:absolute; top:-6px; left:50%; transform:translateX(-50%);
+    width:0;height:0; border-left:14px solid transparent; border-right:14px solid transparent;
+    border-top:26px solid var(--ink); z-index:5;
+  }
+  .wheel-result{ text-align:center; font-family:'Gaegu',sans-serif; font-size:26px; margin-top:14px; min-height:34px;}
+
+  /* seat grid */
+  .seat-grid{ display:grid; gap:10px; margin-top:16px; }
+  .seat{
+    background:var(--paper); border:2px solid var(--ink); border-radius:8px;
+    padding:14px 6px; text-align:center; font-weight:700; font-size:14px; min-height:52px;
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  .toggle-chip{
+    display:inline-flex; align-items:center; justify-content:center;
+    padding:6px 14px; border-radius:20px; border:2px solid var(--line);
+    cursor:pointer; font-size:13px; font-weight:700; background:var(--white); user-select:none;
+  }
+  .toggle-chip.on{ background:var(--t2); border-color:var(--t2-d); color:#fff; }
+
+  .status-btns{ display:flex; gap:4px; flex-wrap:wrap; }
+  .status-btns button{ font-size:12px; padding:4px 9px; border-radius:14px; border:2px solid var(--line); background:#fff; cursor:pointer; font-weight:700;}
+  .status-btns button.active[data-s="출석"]{ background:#cfe7dd; border-color:var(--t2-d); }
+  .status-btns button.active[data-s="지각"]{ background:#f6e2b3; border-color:var(--t3-d); }
+  .status-btns button.active[data-s="조퇴"]{ background:#d8e2ee; border-color:var(--t5-d); }
+  .status-btns button.active[data-s="결석"]{ background:#f2c9c2; border-color:var(--t1-d); }
+
+  .field{ margin-bottom:14px; display:flex; flex-direction:column; gap:5px; }
+  .field label{ font-size:13px; font-weight:700; color:var(--ink-soft); }
+  .form-box{ background:var(--paper); border:2px dashed var(--line); border-radius:10px; padding:18px; max-width:420px; }
+  .row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+
+  .reward-name{ font-weight:700; }
+  .reward-pts{ font-family:'Gaegu',sans-serif; font-size:22px; min-width:44px; text-align:center; display:inline-block;}
+
+  .meal-list{ counter-reset:mealnum; list-style:none; padding:0; margin:16px 0; max-width:420px; }
+  .meal-list li{
+    counter-increment:mealnum; display:flex; align-items:center; gap:12px;
+    padding:10px 12px; border-bottom:1px solid var(--line); font-weight:700;
+  }
+  .meal-list li::before{
+    content: counter(mealnum); background:var(--t2); color:#fff; width:26px;height:26px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; font-size:13px; flex-shrink:0;
+  }
+
+  @media (max-width:760px){
+    .app{ padding:14px 14px 14px 0; }
+    .tabs{ padding-top:40px; width:46px; }
+    .tab-btn{ width:38px; height:76px; font-size:14px; }
+    .tab-btn.active{ width:50px; }
+    .binder{ padding:22px 18px 30px; }
+    .top-row h1{ font-size:24px; }
+    .sw-display{ font-size:54px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="tabs" id="tabs"></div>
+  <div class="binder-wrap">
+    <div class="binder" id="binder">
+      <div class="top-row">
+        <div>
+          <div class="crumb" id="crumb">학급경영 툴킷</div>
+          <h1 id="pageTitle">학급경영 툴킷</h1>
+        </div>
+        <div class="sub" id="dateNow"></div>
+      </div>
+      <div id="main"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===================== 공통 유틸 ===================== */
+const CATS = [
+  { id:'classflow', label:'수업진행', color:'--t1', colorD:'--t1-d', icon:'🎯' },
+  { id:'daily',     label:'생활관리', color:'--t2', colorD:'--t2-d', icon:'📋' },
+  { id:'records',   label:'평가기록', color:'--t3', colorD:'--t3-d', icon:'📝' },
+  { id:'comm',      label:'소통',     color:'--t4', colorD:'--t4-d', icon:'💬' },
+  { id:'rewards',   label:'보상운영', color:'--t5', colorD:'--t5-d', icon:'⭐' },
+  { id:'settings',  label:'설정',     color:'--t6', colorD:'--t6-d', icon:'⚙️' },
+];
+
+const TOOLS = {
+  classflow: [
+    { id:'timer', name:'스탑워치 / 타이머', icon:'⏱️', desc:'수업 활동 시간 관리, 카운트다운 알림' },
+    { id:'music', name:'배경음악', icon:'🎵', desc:'화이트/핑크/브라운 노이즈로 활동 분위기 조성' },
+    { id:'wheel', name:'돌림판', icon:'🎡', desc:'랜덤 발표자·순서 뽑기' },
+    { id:'seats', name:'자리바꾸기', icon:'🪑', desc:'좌석 랜덤 배치 및 저장' },
+  ],
+  daily: [
+    { id:'attendance', name:'출결관리', icon:'✅', desc:'출석/지각/조퇴/결석 체크' },
+    { id:'homework', name:'숙제체크', icon:'📒', desc:'날짜별 숙제 제출 체크' },
+    { id:'milk', name:'우유체크', icon:'🥛', desc:'날짜별 우유 섭취 체크' },
+    { id:'meal', name:'급식순서', icon:'🍽️', desc:'주간 급식 순서 자동 순환' },
+  ],
+  records: [
+    { id:'assessment', name:'수행평가 관리', icon:'📝', desc:'평가 항목별 학생 점수/메모 기록' },
+  ],
+  comm: [
+    { id:'consult', name:'학부모상담신청', icon:'💬', desc:'상담 요청 접수 및 진행상태 관리' },
+  ],
+  rewards: [
+    { id:'reward', name:'학급보상', icon:'⭐', desc:'학생별 칭찬 포인트 부여' },
+  ],
+  settings: [
+    { id:'roster', name:'학생 명단 관리', icon:'👥', desc:'학생 등록/수정/삭제 (모든 도구의 기준 명단)' },
+  ],
+};
+
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+
+async function loadData(key, fallback){
+  try{
+    const r = await window.storage.get(key, false);
+    return r ? JSON.parse(r.value) : fallback;
+  }catch(e){ return fallback; }
+}
+async function saveData(key, val){
+  try{ await window.storage.set(key, JSON.stringify(val), false); }catch(e){ console.error('save failed', key, e); }
+}
+
+let state = {
+  tab: 'classflow',
+  tool: null,
+  roster: [],
+  attendance: {},
+  homework: {},
+  milk: {},
+  rewards: {},
+  rewardLog: [],
+  assessments: [],
+  consults: [],
+  mealStart: 0,
+  seats: null,
+  wheelItems: [],
+};
+
+async function init(){
+  state.roster = await loadData('roster', []);
+  state.attendance = await loadData('attendance', {});
+  state.homework = await loadData('homework', {});
+  state.milk = await loadData('milk', {});
+  state.rewards = await loadData('rewards', {});
+  state.rewardLog = await loadData('rewardLog', []);
+  state.assessments = await loadData('assessments', []);
+  state.consults = await loadData('consults', []);
+  state.mealStart = await loadData('mealStart', 0);
+  state.seats = await loadData('seats', null);
+  state.wheelItems = await loadData('wheelItems', []);
+
+  document.getElementById('dateNow').textContent = todayStr() + ' 운영중';
+  renderTabs();
+  renderMain();
+}
+
+function renderTabs(){
+  const box = document.getElementById('tabs');
+  box.innerHTML = CATS.map(c => `
+    <button class="tab-btn ${state.tab===c.id?'active':''}" style="background:var(${c.color})"
+      onclick="switchTab('${c.id}')">
+      ${state.tab===c.id?'<span class="dot"></span>':''}${c.icon} ${c.label}
+    </button>
+  `).join('');
+}
+function switchTab(id){
+  state.tab = id; state.tool = null;
+  renderTabs(); renderMain();
+}
+
+function renderMain(){
+  const cat = CATS.find(c=>c.id===state.tab);
+  document.getElementById('crumb').textContent = '학급경영 툴킷 › ' + cat.label + (state.tool ? ' › ' + toolName(state.tool) : '');
+  document.getElementById('pageTitle').textContent = state.tool ? toolName(state.tool) : cat.label;
+  document.documentElement.style.setProperty('--accent', `var(${cat.color})`);
+
+  if(!state.tool){
+    renderToolGrid(cat);
+  } else {
+    renderTool(state.tool);
+  }
+}
+function toolName(id){
+  for(const k in TOOLS){ const t = TOOLS[k].find(x=>x.id===id); if(t) return t.name; }
+  return '';
+}
+function renderToolGrid(cat){
+  const tools = TOOLS[cat.id];
+  document.getElementById('main').innerHTML = `
+    <div class="grid">
+      ${tools.map(t=>`
+        <div class="card" style="--accent:var(${cat.color})" onclick="openTool('${t.id}')">
+          <div class="icon">${t.icon}</div>
+          <h3>${t.name}</h3>
+          <p>${t.desc}</p>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+function openTool(id){ state.tool = id; renderMain(); }
+function backToGrid(){ state.tool = null; renderMain(); }
+function backBtn(){ return `<button class="btn ghost back" onclick="backToGrid()">← 목록으로</button>`; }
+
+function needsRoster(){
+  return state.roster.length === 0;
+}
+function rosterEmptyBlock(){
+  return `<div class="empty"><span class="icon">👥</span>먼저 <b>설정 › 학생 명단 관리</b>에서 학생을 등록해주세요.<br>
+    <button class="btn primary" style="margin-top:14px" onclick="switchTab('settings'); openTool('roster')">학생 명단 등록하러 가기</button></div>`;
+}
+
+/* ===================== 1. 스탑워치 / 타이머 ===================== */
+let swTimer = null, swMode = 'up', swMs = 0, swTargetMs = 0, swRunning = false;
+function renderTool_timer(){
+  document.getElementById('main').innerHTML = `
+    ${backBtn()}
+    <div class="row" style="justify-content:center; margin-bottom:6px;">
+      <button class="btn ${swMode==='up'?'primary':''}" onclick="setSwMode('up')">스톱워치 (증가)</button>
+      <button class="btn ${swMode==='down'?'primary':''}" onclick="setSwMode('down')">타이머 (감소)</button>
+    </div>
+    ${swMode==='down' ? `
+    <div class="preset-row" id="presetRow">
+      ${[1,3,5,10,15,20].map(m=>`<button class="btn small" onclick="setPreset(${m})">${m}분</button>`).join('')}
+      <input type="number" id="customMin" placeholder="분 직접입력" style="width:100px" min="1">
+      <button class="btn small" onclick="setCustomPreset()">설정</button>
+    </div>` : ''}
+    <div class="sw-display" id="swDisplay">${fmtMs(swMode==='up'?swMs:(swTargetMs-swMs))}</div>
+    <div class="sw-controls">
+      <button class="btn primary" id="swStartBtn" onclick="toggleSw()">${swRunning?'일시정지':'시작'}</button>
+      <button class="btn" onclick="resetSw()">초기화</button>
+    </div>
+  `;
+}
+function fmtMs(ms){
+  if(ms<0) ms=0;
+  const totalSec = Math.floor(ms/1000);
+  const m = String(Math.floor(totalSec/60)).padStart(2,'0');
+  const s = String(totalSec%60).padStart(2,'0');
+  return `${m}:${s}`;
+}
+function setSwMode(m){ pauseSw(); swMode=m; swMs=0; swTargetMs = swTargetMs||5*60000; renderTool_timer(); }
+function setPreset(min){ swTargetMs = min*60000; swMs=0; pauseSw(); renderTool_timer(); }
+function setCustomPreset(){
+  const v = parseFloat(document.getElementById('customMin').value);
+  if(v>0){ swTargetMs = v*60000; swMs=0; pauseSw(); renderTool_timer(); }
+}
+function toggleSw(){ swRunning ? pauseSw() : startSw(); }
+function startSw(){
+  if(swMode==='down' && swTargetMs===0){ swTargetMs = 5*60000; }
+  swRunning = true;
+  let last = Date.now();
+  swTimer = setInterval(()=>{
+    const now = Date.now();
+    const delta = now-last; last=now;
+    swMs += delta;
+    if(swMode==='down' && swMs>=swTargetMs){
+      swMs = swTargetMs; pauseSw(); beep();
+    }
+    const disp = document.getElementById('swDisplay');
+    if(disp) disp.textContent = fmtMs(swMode==='up'?swMs:(swTargetMs-swMs));
+  }, 250);
+  renderTool_timer();
+}
+function pauseSw(){ swRunning=false; clearInterval(swTimer); if(document.getElementById('swStartBtn')) renderTool_timer(); }
+function resetSw(){ pauseSw(); swMs=0; renderTool_timer(); }
+function beep(){
+  try{
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    for(let i=0;i<3;i++){
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.type='sine'; o.frequency.value=880;
+      o.connect(g); g.connect(ctx.destination);
+      const t = ctx.currentTime + i*0.35;
+      g.gain.setValueAtTime(0.001,t);
+      g.gain.exponentialRampToValueAtTime(0.3, t+0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, t+0.3);
+      o.start(t); o.stop(t+0.32);
+    }
+  }catch(e){}
+}
+
+/* ===================== 2. 배경음악 (노이즈 생성) ===================== */
+let audioCtx=null, noiseSrc=null, filterNode=null, gainNode=null, musicPlaying=false, musicType='pink';
+function renderTool_music(){
+  document.getElementById('main').innerHTML = `
+    ${backBtn()}
+    <p style="color:var(--ink-soft)">외부 음원 없이 브라우저에서 생성하는 잔잔한 배경음입니다. 활동 시간에 틀어두면 좋아요.</p>
+    <div class="row" style="margin:16px 0;">
+      ${[['pink','파도 소리 느낌'],['brown','빗소리 느낌'],['white','카페 소음 느낌']].map(([k,l])=>`
+        <button class="btn ${musicType===k?'primary':''}" onclick="setMusicType('${k}')">${l}</button>
+      `).join('')}
+    </div>
+    <div class="row">
+      <button class="btn primary" onclick="toggleMusic()">${musicPlaying?'⏸ 정지':'▶ 재생'}</button>
+      <label style="font-size:13px;">볼륨 <input type="range" id="volSlider" min="0" max="100" value="35" oninput="setVol(this.value)"></label>
+    </div>
+  `;
+}
+function setMusicType(t){ musicType=t; if(musicPlaying){ stopMusic(); startMusic(); } renderTool_music(); }
+function toggleMusic(){ musicPlaying ? stopMusic() : startMusic(); renderTool_music(); }
+function makeNoiseBuffer(ctx, kind){
+  const bufferSize = 2*ctx.sampleRate;
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  if(kind==='white'){
+    for(let i=0;i<bufferSize;i++) data[i] = Math.random()*2-1;
+  } else if(kind==='pink'){
+    let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+    for(let i=0;i<bufferSize;i++){
+      const white = Math.random()*2-1;
+      b0=0.99886*b0+white*0.0555179; b1=0.99332*b1+white*0.0750759;
+      b2=0.96900*b2+white*0.1538520; b3=0.86650*b3+white*0.3104856;
+      b4=0.55000*b4+white*0.5329522; b5=-0.7616*b5-white*0.0168980;
+      data[i] = (b0+b1+b2+b3+b4+b5+b6+white*0.5362)*0.11; b6=white*0.115926;
+    }
+  } else {
+    let last=0;
+    for(let i=0;i<bufferSize;i++){
+      const white = Math.random()*2-1;
+      data[i] = (last + 0.02*white)/1.02; last = data[i]; data[i]*=3.5;
+    }
+  }
+  return buffer;
+}
+function startMusic(){
+  audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+  const buffer = makeNoiseBuffer(audioCtx, musicType);
+  noiseSrc = audioCtx.createBufferSource(); noiseSrc.buffer=buffer; noiseSrc.loop=true;
+  filterNode = audioCtx.createBiquadFilter(); filterNode.type='lowpass';
+  filterNode.frequency.value = musicType==='white'?4000:(musicType==='pink'?1200:600);
+  gainNode = audioCtx.createGain(); gainNode.gain.value=0.35;
+  noiseSrc.connect(filterNode); filterNode.connect(gainNode); gainNode.connect(audioCtx.destination);
+  noiseSrc.start(); musicPlaying=true;
+}
+function stopMusic(){ if(noiseSrc){ try{noiseSrc.stop();}catch(e){} } if(audioCtx){ audioCtx.close(); } musicPlaying=false; }
+function setVol(v){ if(gainNode) gainNode.gain.value = v/100; }
+
+/* ===================== 3. 돌림판 ===================== */
+const wheelPalette = ['#E2643B','#2E7D6B','#C98A1F','#6B4C7A','#3B5A75','#B0533A','#4F8F7A','#DBA53A'];
+let wheelSpinning=false, wheelRot=0;
+function renderTool_wheel(){
+  if(state.wheelItems.length===0 && state.roster.length>0){
+    state.wheelItems = state.roster.map(s=>s.name);
+  }
+  document.getElementById('main').innerHTML = `
+    ${backBtn()}
+    <div class="wheel-wrap">
+      <div>
+        <div class="wheel-canvas-box">
+          <div class="wheel-arrow"></div>
+          <canvas id="wheelCanvas" width="320" height="320" style="transform:rotate(${wheelRot}deg)"></canvas>
+        </div>
+        <div class="wheel-result" id="wheelResult"></div>
+        <div class="row" style="justify-content:center; margin-top:10px;">
+          <button class="btn primary" onclick="spinWheel()">🎡 돌리기</button>
+          <label class="toggle-chip" id="excludeChip" onclick="toggleExclude(this)">뽑히면 제외</label>
+        </div>
+      </div>
+      <div style="flex:1; min-width:220px;">
+        <div class="field">
+          <label>항목 (줄바꿈으로 구분)</label>
+          <textarea id="wheelText" rows="10" style="resize:vertical;">${state.wheelItems.join('\\n')}</textarea>
+        </div>
+        <div class="row">
+          <button class="btn" onclick="applyWheelText()">목록 적용</button>
+          ${state.roster.length>0?`<button class="btn" onclick="wheelFromRoster()">학생 명단 불러오기</button>`:''}
+        </div>
+      </div>
+    </div>
+  `;
+  drawWheel();
+}
+let excludeOnPick=false;
+function toggleExclude(el){ excludeOnPick=!excludeOnPick; el.classList.toggle('on', excludeOnPick); }
+function applyWheelText(){
+  const txt = document.getElementById('wheelText').value;
+  state.wheelItems = txt.split('\\n').map(s=>s.trim()).filter(Boolean);
+  saveData('wheelItems', state.wheelItems);
+  drawWheel();
+}
+function wheelFromRoster(){ state.wheelItems = state.roster.map(s=>s.name); saveData('wheelItems', state.wheelItems); renderTool_wheel(); }
+function drawWheel(){
+  const canvas = document.getElementById('wheelCanvas');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const items = state.wheelItems.length? state.wheelItems : ['항목을 입력하세요'];
+  const n = items.length;
+  const R = 155, cx=160, cy=160;
+  ctx.clearRect(0,0,320,320);
+  const slice = 2*Math.PI/n;
+  for(let i=0;i<n;i++){
+    ctx.beginPath();
+    ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,R, i*slice, (i+1)*slice);
+    ctx.closePath();
+    ctx.fillStyle = wheelPalette[i%wheelPalette.length];
+    ctx.fill();
+    ctx.save();
+    ctx.translate(cx,cy);
+    ctx.rotate(i*slice + slice/2);
+    ctx.textAlign='right';
+    ctx.fillStyle='#fff';
+    ctx.font='bold 14px "Noto Sans KR"';
+    ctx.fillText(items[i], R-14, 5);
+    ctx.restore();
+  }
+}
+function spinWheel(){
+  if(wheelSpinning) return;
+  const items = state.wheelItems;
+  if(items.length<2){ alert('2개 이상의 항목을 입력해주세요.'); return; }
+  wheelSpinning = true;
+  const n = items.length;
+  const sliceDeg = 360/n;
+  const winnerIndex = Math.floor(Math.random()*n);
+  const winnerCenter = winnerIndex*sliceDeg + sliceDeg/2;
+  let target = ((270 - winnerCenter) % 360 + 360) % 360;
+  target += 360*6;
+  wheelRot = wheelRot % 360;
+  const finalRot = wheelRot - (wheelRot%360) + target;
+  const canvas = document.getElementById('wheelCanvas');
+  canvas.style.transform = `rotate(${finalRot}deg)`;
+  wheelRot = finalRot;
+  setTimeout(()=>{
+    wheelSpinning=false;
+    document.getElementById('wheelResult').textContent = '🎉 ' + items[winnerIndex];
+    if(excludeOnPick){
+      state.wheelItems = items.filter((_,i)=>i!==winnerIndex);
+      saveData('wheelItems', state.wheelItems);
+      setTimeout(drawWheel, 50);
+    }
+  }, 4300);
+}
+
+/* ===================== 4. 자리바꾸기 ===================== */
+function renderTool_seats(){
+  if(needsRoster()){ document.getElementById('main').innerHTML = backBtn()+rosterEmptyBlock(); return; }
+  const cfg = state.seats || { rows:5, cols:6, assign:[] };
+  document.getElementById('main').innerHTML = `
+    ${backBtn()}
+    <div class="row" style="margin-bottom:10px;">
+      <label>행 <input type="number" id="seatRows" value="${cfg.rows}" min="1" style="width:60px"></label>
+      <label>열 <input type="number" id="seatCols" value="${cfg.cols}" min="1" style="width:60px"></label>
+      <button class="btn primary" onclick="shuffleSeats()">🔀 자리 섞기</button>
+      <span style="color:var(--ink-soft); font-size:13px;">학생 ${state.roster.length}명</span>
+    </div>
+    <div class="seat-grid" id="seatGrid" style="grid-template-columns:repeat(${cfg.cols},1fr);"></div>
+  `;
+  renderSeatGrid(cfg);
+}
+function renderSeatGrid(cfg){
+  const grid = document.getElementById('seatGrid');
+  const total = cfg.rows*cfg.cols;
+  grid.style.gridTemplateColumns = `repeat(${cfg.cols},1fr)`;
+  const names = cfg.assign || [];
+  grid.innerHTML = Array.from({length: total}).map((_,i)=>{
+    const id = names[i];
+    const s = state.roster.find(r=>r.id===id);
+    return `<div class="seat">${s? s.name : ''}</div>`;
+  }).join('');
+}
+function shuffleSeats(){
+  const rows = parseInt(document.getElementById('seatRows').value)||5;
+  const cols = parseInt(document.getElementById('seatCols').value)||6;
+  const total = rows*cols;
+  const ids = state.roster.map(s=>s.id);
+  for(let i=ids.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [ids[i],ids[j]]=[ids[j],ids[i]]; }
+  const assign = ids.slice(0,total);
+  state.seats = { rows, cols, assign };
+  saveData('seats', state.seats);
+  renderSeatGrid(state.seats);
+}
+
+/* ===================== 5. 출결 / 숙제 / 우유 (공통 체크리스트) ===================== */
+function renderDailyChecklist(kind, title, statuses){
+  if(needsRoster()){ document.getElementById('main').innerHTML = backBtn()+rosterEmptyBlock(); return; }
+  const store = state[kind];
+  const dateKey = state[`_date_${kind}`] || todayStr();
+  state[`_date_${kind}`] = dateKey;
+  const dayData = store[dateKey] || {};
+  document.getElementById('main').innerHTML = `
+    ${backBtn()}
+    <div class="row" style="margin-bottom:14px;">
+      <label>날짜 <input type="date" value="${dateKey}" onchange="changeChecklistDate('${kind}', this.value)"></label>
+    </div>
+    <table>
+      <thead><tr><th style="width:60px">번호</th><th>이름</th><th>${title}</th></tr></thead>
+      <tbody>
+      ${state.roster.map(s=>{
+        const val = dayData[s.id];
+        let cell;
+        if(statuses){
+          cell = `<div class="status-btns">${statuses.map(st=>`
+            <button class="${val===st?'active':''}" data-s="${st}" onclick="setAttendance('${dateKey}','${s.id}','${st}')">${st}</button>
+          `).join('')}</div>`;
+        } else {
+          cell = `<span class="toggle-chip ${val?'on':''}" onclick="toggleDaily('${kind}','${dateKey}','${s.id}')">${val? '완료 ✓':'미완료'}</span>`;
+        }
+        return `<tr><td>${s.number ?? ''}</td><td>${s.name}</td><td>${cell}</td></tr>`;
+      }).join('')}
+      </tbody>
+    </table>
+  `;
+}
+function changeChecklistDate(kind, val){
+  state[`_date_${kind}`] = val;
+  if(kind==='attendance') renderTool_attendance();
+  if(kind==='homework') renderDailyChecklist('homework','숙제 제출');
+  if(kind==='milk') renderDailyChecklist('milk','우유 섭취');
+}
+function toggleDaily(kind, dateKey, sid){
+  if(!state[kind][dateKey]) state[kind][dateKey] = {};
+  state[kind][dateKey][sid] = !state[kind][dateKey][sid];
+  saveData(kind, state[kind]);
+  if(kind==='homework') renderDailyChecklist('homework','숙제 제출');
+  if(kind==='milk') renderDailyChecklist('milk','우유 섭취');
+}
+function renderTool_attendance(){ renderDailyChecklist('attendance','출결 상태', ['출석','지각','조퇴','결석']); }
+function setAttendance(dateKey, sid, status){
+  if(!state.attendance[dateKey]) state.attendance[dateKey]={};
+  state.attendance[dateKey][sid] = status;
+  saveData('attendance', state.attendance);
+  renderTool_attendance();
+}
+function renderTool_homework(){ renderDailyChecklist('homework','숙제 제출'); }
+function renderTool_milk(){ renderDailyChecklist('milk','우유 섭취'); }
+
+/* ===================== 6. 급식순서 ===================== */
+function renderTool_meal(){
+  if(needsRoster()){ document.getElementById('main').innerHTML = backBtn()+rosterEmptyBlock(); return; }
+  const n = state.roster.length;
+  const order = state.roster.map((_,i)=> state.roster[(i+state.mealStart)%n]);
+  document.getElementById('main').innerHTML = `
+    ${backBtn()}
+    <p style="color:var(--ink-soft)">이번 주 급식 순서입니다. 다음 주로 넘어갈 때 순환 버튼을 눌러주세요.</p>
+    <button class="btn primary" onclick="rotateMeal()">➡ 다음 순환으로 넘기기</button>
+    <ol class="meal-list">
+      ${order.map(s=>`<li>${s.name}</li>`).join('')}
+    </ol>
+  `;
+}
+function rotateMeal(){
+  state.mealStart = (state.mealStart+1) % Math.max(state.roster.length,1);
+  saveData('mealStart', state.mealStart);
+  renderTool_meal();
+}
+
+/* ===================== 7. 수행평가 관리 ===================== */
+function renderTool_assessment(){
+  if(state._openAssessment){ renderAssessmentDetail(state._openAssessment); return; }
+  document.getElementById('main').innerHTML = `
+    ${backBtn()}
+    <div class="form-box" style="margin-bottom:20px;">
+      <div class="field"><label>평가명</label><input type="text" id="asTitle" placeholder="예: 3단원 분수 서술형 평가"></div>
+      <div class="field"><label>날짜</label><input type="date" id="asDate" value="${todayStr()}"></div>
+      <button class="btn primary" onclick="addAssessment()">평가 추가</button>
+    </div>
+    ${state.assessments.length===0? `<div class="empty"><span class="icon">📝</span>등록된 평가가 없습니다.</div>` : `
+    <table>
+      <thead><tr><th>평가명</th><th>날짜</th><th></th></tr></thead>
+      <tbody>
+      ${state.assessments.map(a=>`
+        <tr>
+          <td><a href="#" onclick="openAssessment('${a.id}'); return false;" style="color:var(--t3-d); font-weight:700;">${a.title}</a></td>
+          <td>${a.date}</td>
+          <td><button class="btn small danger" onclick="deleteAssessment('${a.id}')">삭제</button></td>
+        </tr>
+      `).join('')}
+      </tbody>
+    </table>`}
+  `;
+}
+function addAssessment(){
+  const title = document.getElementById('asTitle').value.trim();
+  const date = document.getElementById('asDate').value || todayStr();
+  if(!title) return;
+  state.assessments.push({ id: 'a'+Date.now(), title, date, scores:{} });
+  saveData('assessments', state.assessments);
+  renderTool_assessment();
+}
+function deleteAssessment(id){
+  if(!confirm('이 평가 기록을 삭제할까요?')) return;
+  state.assessments = state.assessments.filter(a=>a.id!==id);
+  saveData('assessments', state.assessments);
+  renderTool_assessment();
+}
+function openAssessment(id){ state._openAssessment = id; renderAssessmentDetail(id); }
+function renderAssessmentDetail(id){
+  const a = state.assessments.find(x=>x.id===id);
+  if(!a){ state._openAssessment=null; renderTool_assessment(); return; }
+  if(needsRoster()){ document.getElementById('main').innerHTML = `<button class="btn ghost back" onclick="state._openAssessment=null; renderTool_assessment();">← 평가 목록으로</button>` + rosterEmptyBlock(); return; }
+  document.getElementById('main').innerHTML = `
+    <button class="btn ghost back" onclick="state._openAssessment=null; renderTool_assessment();">← 평가 목록으로</button>
+    <h3>${a.title} <span style="color:var(--ink-soft); font-size:14px; font-weight:400;">(${a.date})</span></h3>
+    <table>
+      <thead><tr><th style="width:60px">번호</th><th>이름</th><th>점수/메모</th></tr></thead>
+      <tbody>
+      ${state.roster.map(s=>`
+        <tr><td>${s.number ?? ''}</td><td>${s.name}</td>
+        <td><input type="text" value="${a.scores[s.id]||''}" onchange="setScore('${a.id}','${s.id}', this.value)" style="width:200px" placeholder="점수 또는 메모"></td></tr>
+      `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+function setScore(aid, sid, val){
+  const a = state.assessments.find(x=>x.id===aid);
+  a.scores[sid] = val;
+  saveData('assessments', state.assessments);
+}
+
+/* ===================== 8. 학부모상담신청 ===================== */
+function renderTool_consult(){
+  document.getElementById('main').innerHTML = `
+    ${backBtn()}
+    <div class="form-box" style="margin-bottom:20px;">
+      <div class="field"><label>학생 이름</label><input type="text" id="cStudent" placeholder="학생 이름"></div>
+      <div class="field"><label>학부모 이름</label><input type="text" id="cParent" placeholder="학부모 이름"></div>
+      <div class="row">
+        <div class="field"><label>희망 날짜</label><input type="date" id="cDate"></div>
+        <div class="field"><label>희망 시간</label><input type="time" id="cTime"></div>
+      </div>
+      <div class="field"><label>상담 사유</label><textarea id="cReason" rows="3"></textarea></div>
+      <button class="btn primary" onclick="addConsult()">신청 접수</button>
+    </div>
+    ${state.consults.length===0? `<div class="empty"><span class="icon">💬</span>접수된 상담 신청이 없습니다.</div>` : `
+    <table>
+      <thead><tr><th>학생</th><th>학부모</th><th>희망일시</th><th>사유</th><th>상태</th><th></th></tr></thead>
+      <tbody>
+      ${state.consults.map(c=>`
+        <tr>
+          <td>${c.student}</td><td>${c.parent}</td><td>${c.date} ${c.time||''}</td>
+          <td style="max-width:220px;">${c.reason||''}</td>
+          <td><span class="pill ${c.status==='완료'?'done':'wait'}" style="cursor:pointer" onclick="toggleConsultStatus('${c.id}')">${c.status}</span></td>
+          <td><button class="btn small danger" onclick="deleteConsult('${c.id}')">삭제</button></td>
+        </tr>
+      `).join('')}
+      </tbody>
+    </table>`}
+  `;
+}
+function addConsult(){
+  const student = document.getElementById('cStudent').value.trim();
+  const parent = document.getElementById('cParent').value.trim();
+  const date = document.getElementById('cDate').value;
+  const time = document.getElementById('cTime').value;
+  const reason = document.getElementById('cReason').value.trim();
+  if(!student || !date){ alert('학생 이름과 희망 날짜는 필수입니다.'); return; }
+  state.consults.push({ id:'c'+Date.now(), student, parent, date, time, reason, status:'대기' });
+  saveData('consults', state.consults);
+  renderTool_consult();
+}
+function toggleConsultStatus(id){
+  const c = state.consults.find(x=>x.id===id);
+  c.status = c.status==='대기' ? '완료' : '대기';
+  saveData('consults', state.consults);
+  renderTool_consult();
+}
+function deleteConsult(id){
+  state.consults = state.consults.filter(c=>c.id!==id);
+  saveData('consults', state.consults);
+  renderTool_consult();
+}
+
+/* ===================== 9. 학급보상 ===================== */
+function renderTool_reward(){
+  if(needsRoster()){ document.getElementById('main').innerHTML = backBtn()+rosterEmptyBlock(); return; }
+  document.getElementById('main').innerHTML = `
+    ${backBtn()}
+    <div class="row" style="margin-bottom:14px;">
+      <button class="btn" onclick="if(confirm('모든 학생의 포인트를 0으로 초기화할까요?')) resetRewards();">전체 초기화</button>
+    </div>
+    <table>
+      <thead><tr><th style="width:60px">번호</th><th>이름</th><th>포인트</th><th>조정</th></tr></thead>
+      <tbody>
+      ${state.roster.map(s=>`
+        <tr>
+          <td>${s.number ?? ''}</td>
+          <td class="reward-name">${s.name}</td>
+          <td><span class="reward-pts">${state.rewards[s.id]||0}</span></td>
+          <td class="row">
+            <button class="btn small" onclick="adjustReward('${s.id}',-1)">-1</button>
+            <button class="btn small" onclick="adjustReward('${s.id}',1)">+1</button>
+            <button class="btn small primary" onclick="adjustReward('${s.id}',5)">+5</button>
+          </td>
+        </tr>
+      `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+function adjustReward(sid, delta){
+  state.rewards[sid] = (state.rewards[sid]||0) + delta;
+  saveData('rewards', state.rewards);
+  renderTool_reward();
+}
+function resetRewards(){ state.rewards = {}; saveData('rewards', state.rewards); renderTool_reward(); }
+
+/* ===================== 10. 학생 명단 관리 ===================== */
+function renderTool_roster(){
+  document.getElementById('main').innerHTML = `
+    ${backBtn()}
+    <div class="form-box" style="margin-bottom:20px;">
+      <div class="row">
+        <div class="field"><label>번호</label><input type="number" id="rNum" style="width:80px"></div>
+        <div class="field"><label>이름</label><input type="text" id="rName" placeholder="학생 이름"></div>
+      </div>
+      <button class="btn primary" onclick="addStudent()">학생 추가</button>
+    </div>
+    ${state.roster.length===0? `<div class="empty"><span class="icon">👥</span>등록된 학생이 없습니다. 위에서 추가해주세요.</div>` : `
+    <table>
+      <thead><tr><th style="width:60px">번호</th><th>이름</th><th></th></tr></thead>
+      <tbody>
+      ${state.roster.slice().sort((a,b)=>(a.number||0)-(b.number||0)).map(s=>`
+        <tr><td>${s.number ?? ''}</td><td>${s.name}</td>
+        <td><button class="btn small danger" onclick="deleteStudent('${s.id}')">삭제</button></td></tr>
+      `).join('')}
+      </tbody>
+    </table>`}
+  `;
+}
+function addStudent(){
+  const num = document.getElementById('rNum').value;
+  const name = document.getElementById('rName').value.trim();
+  if(!name) return;
+  state.roster.push({ id:'s'+Date.now()+Math.floor(Math.random()*1000), name, number: num?parseInt(num):null });
+  saveData('roster', state.roster);
+  renderTool_roster();
+}
+function deleteStudent(id){
+  if(!confirm('이 학생을 명단에서 삭제할까요? (관련 기록은 유지됩니다)')) return;
+  state.roster = state.roster.filter(s=>s.id!==id);
+  saveData('roster', state.roster);
+  renderTool_roster();
+}
+
+/* ===================== 라우팅 ===================== */
+function renderTool(id){
+  const fnMap = {
+    timer: renderTool_timer, music: renderTool_music, wheel: renderTool_wheel, seats: renderTool_seats,
+    attendance: renderTool_attendance, homework: renderTool_homework, milk: renderTool_milk, meal: renderTool_meal,
+    assessment: renderTool_assessment, consult: renderTool_consult, reward: renderTool_reward, roster: renderTool_roster,
+  };
+  (fnMap[id] || function(){ document.getElementById('main').innerHTML = backBtn()+'<p>준비 중입니다.</p>'; })();
+}
+
+init();
+</script>
+</body>
+</html>
